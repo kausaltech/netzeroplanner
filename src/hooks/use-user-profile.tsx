@@ -104,6 +104,7 @@ export function usePermissions() {
     isAdmin: isFrameworkAdmin || canDelete,
     isLoading: loading,
     create: canCreate,
+    view: frameworkConfigPermissions?.view ?? false,
     edit: frameworkConfigPermissions?.change ?? false,
     delete: canDelete,
     isLocked,

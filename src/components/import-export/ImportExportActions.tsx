@@ -42,7 +42,11 @@ function tabA11yProps(tabId: string) {
 export function ImportExportActions({ measureTemplates }: Props) {
   const [isModalOpen, setModalOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'export' | 'import'>('export');
-  const { isFrameworkAdmin } = usePermissions();
+  // Exporting only reads the plan, so it is open to anyone who can view it, locked or
+  // not. Importing writes, and `edit` is already false while the plan is locked.
+  const { isFrameworkAdmin, edit: canImport } = usePermissions();
+  // Locking the plan while the dialog is open removes the Import tab.
+  const visibleTab = canImport ? activeTab : 'export';
 
   function handleClose() {
     setModalOpen(false);
@@ -70,36 +74,40 @@ export function ImportExportActions({ measureTemplates }: Props) {
             <Download size={24} />
           </Tooltip>
         </IconButton>
-        <IconButton color="primary" onClick={handleClickImport}>
-          <Tooltip title="Import plan data" placement="top">
-            <Upload size={24} />
-          </Tooltip>
-        </IconButton>
-        {isFrameworkAdmin && (
+        {canImport && (
+          <IconButton color="primary" onClick={handleClickImport}>
+            <Tooltip title="Import plan data" placement="top">
+              <Upload size={24} />
+            </Tooltip>
+          </IconButton>
+        )}
+        {isFrameworkAdmin && canImport && (
           <UploadLegacyDataButton measureTemplates={measureTemplates} />
         )}
       </Stack>
 
       <Dialog fullWidth maxWidth="md" onClose={handleClose} open={isModalOpen}>
         <Tabs
-          value={activeTab}
+          value={visibleTab}
           onChange={handleChangeTab}
           aria-label="import or export plan data tabs"
           sx={{ bgcolor: (theme) => theme.palette.brand[50] }}
         >
           <Tab label="Export" value="export" {...tabA11yProps('export')} />
-          <Tab label="Import" value="import" {...tabA11yProps('import')} />
+          {canImport && <Tab label="Import" value="import" {...tabA11yProps('import')} />}
         </Tabs>
 
-        <TabPanel activeTab={activeTab} tabId="export">
+        <TabPanel activeTab={visibleTab} tabId="export">
           <ExportPlanDialogContent
             measureTemplates={measureTemplates}
             onClose={handleClose}
           />
         </TabPanel>
-        <TabPanel activeTab={activeTab} tabId="import">
-          <ImportPlanDialogContent onClose={handleClose} />
-        </TabPanel>
+        {canImport && (
+          <TabPanel activeTab={visibleTab} tabId="import">
+            <ImportPlanDialogContent onClose={handleClose} />
+          </TabPanel>
+        )}
       </Dialog>
     </>
   );

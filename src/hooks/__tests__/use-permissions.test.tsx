@@ -36,7 +36,7 @@ function makeProfile(
     change?: boolean;
     creatableRelatedModels?: string[];
     userRoles?: string[];
-    configs?: Array<{ id: string; change?: boolean; delete?: boolean }>;
+    configs?: Array<{ id: string; view?: boolean; change?: boolean; delete?: boolean }>;
   } = {}
 ): ProfileQuery {
   return {
@@ -56,7 +56,7 @@ function makeProfile(
         id: c.id,
         userPermissions: {
           __typename: 'UserPermissions',
-          view: true,
+          view: c.view ?? true,
           change: c.change ?? false,
           delete: c.delete ?? false,
           actions: [],
@@ -85,6 +85,37 @@ describe('usePermissions', () => {
       selectedPlan: null,
       allPlans: null,
       setSelectedPlanId: jest.fn(),
+    });
+  });
+
+  describe('view permission', () => {
+    it('returns true for a locked plan when the selected config userPermissions.view is true', () => {
+      const plan = makePlan({ isLocked: true });
+      mockUsePlans.mockReturnValue({
+        selectedPlanId: 'plan-1',
+        selectedPlan: plan,
+        allPlans: [plan],
+        setSelectedPlanId: jest.fn(),
+      });
+      const { result } = renderHook(() => usePermissions(), {
+        wrapper: makeWrapper(false, makeProfile({ configs: [{ id: 'plan-1', change: false }] })),
+      });
+      expect(result.current.view).toBe(true);
+      expect(result.current.edit).toBe(false);
+    });
+
+    it('returns false when the selected config userPermissions.view is false', () => {
+      const plan = makePlan();
+      mockUsePlans.mockReturnValue({
+        selectedPlanId: 'plan-1',
+        selectedPlan: plan,
+        allPlans: [plan],
+        setSelectedPlanId: jest.fn(),
+      });
+      const { result } = renderHook(() => usePermissions(), {
+        wrapper: makeWrapper(false, makeProfile({ configs: [{ id: 'plan-1', view: false }] })),
+      });
+      expect(result.current.view).toBe(false);
     });
   });
 

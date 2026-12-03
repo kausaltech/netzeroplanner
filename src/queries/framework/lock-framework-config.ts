@@ -17,6 +17,10 @@ export function useSetInstanceLocked(frameworkConfigId?: string) {
   return useMutation<SetInstanceLockedMutation, SetInstanceLockedMutationVariables>(
     SET_INSTANCE_LOCKED,
     {
+      // The lock gates the backend's `change` permission, which the Profile query
+      // carries. Without refetching it, unlocking leaves editing disabled until a reload.
+      refetchQueries: ['Profile'],
+      awaitRefetchQueries: true,
       update(cache, _result, { variables }) {
         if (!variables || !frameworkConfigId) return;
 
